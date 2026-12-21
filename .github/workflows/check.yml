@@ -1,0 +1,41 @@
+name: Erreichbarkeit prüfen
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Letzten Stand holen
+        run: |
+          git fetch --depth=1 origin data || true
+          git show origin/data:status.json > status.json 2>/dev/null || echo '{}' > status.json
+
+      - name: Prüfen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 check.py
+
+      - name: Stand speichern (Zweig data, immer nur ein Commit)
+        run: |
+          mkdir /tmp/data && cp status.json /tmp/data/ && cd /tmp/data
+          git init -q -b data
+          git config user.name "tourenpilot-status"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          git commit -q -m "Stand $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data

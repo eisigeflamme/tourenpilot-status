@@ -1,0 +1,12 @@
+[
+  {
+    "id": "app",
+    "name": "Tourenpilot (Web-App und Fahrer-App)",
+    "url": "https://tourenpilot.com/up"
+  },
+  {
+    "id": "login",
+    "name": "Anmeldeseite (Mandant demo)",
+    "url": "https://demo.tourenpilot.com/login"
+  }
+]

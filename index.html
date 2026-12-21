@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tourenpilot – Status</title>
+<style>
+  :root {
+    --bg: #F0F2EE; --panel: #FFFFFF; --line: #E1E5DF; --text: #141B19; --muted: #4E5A55;
+    --band: #0F4C45; --ok: #1F6F64; --warn: #C98A06; --bad: #B42318; --empty: #CCD2CA;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141B19; --panel: #1E2724; --line: #2F3A36; --text: #E8ECE9; --muted: #97A19B;
+            --band: #062421; --ok: #2A8376; --warn: #E0A526; --bad: #E5484D; --empty: #2F3A36; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { background: var(--band); color: #D3E6E2; padding: 20px 0; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+  header p { margin: 2px 0 0; font-size: 13px; color: #8CC4BA; }
+  .overall { margin: 24px 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--muted);
+             background: var(--panel); border-radius: 6px; font-weight: 600; }
+  .overall.up { border-left-color: var(--ok); } .overall.down { border-left-color: var(--bad); }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 28px 0 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .name { font-weight: 600; } .state { font-weight: 700; font-size: 13px; }
+  .state.up { color: var(--ok); } .state.down { color: var(--bad); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+  .bars { display: flex; gap: 2px; height: 30px; margin: 10px 0 6px; }
+  .bars span { flex: 1; border-radius: 1px; background: var(--empty); }
+  .bars .g { background: var(--ok); } .bars .y { background: var(--warn); } .bars .r { background: var(--bad); }
+  .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  li:first-child { border-top: 0; }
+  .muted { color: var(--muted); }
+  footer { margin: 32px 0; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Tourenpilot Status</h1><p>Erreichbarkeit, alle 5 Minuten geprüft</p></div></header>
+<main class="wrap">
+  <div id="overall" class="overall">Status wird geladen …</div>
+  <div class="label">Dienste, letzte 90 Tage</div>
+  <div id="targets"></div>
+  <div class="label">Störungen</div>
+  <div class="card"><ul id="incidents"><li class="muted">—</li></ul></div>
+  <footer id="updated"></footer>
+</main>
+<script>
+const DATA = 'https://raw.githubusercontent.com/eisigeflamme/tourenpilot-status/data/status.json';
+const DAYS = 90;
+const fmt = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' });
+const fmtDay = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = (ok, checks) => checks ? (100 * ok / checks) : null;
+const pctText = (v) => v == null ? '–' : (v >= 99.995 ? '100' : v.toFixed(2).replace('.', ',')) + ' %';
+
+function duration(start, end) {
+  const min = Math.max(1, Math.round(((end ? new Date(end) : new Date()) - new Date(start)) / 60000));
+  return min < 60 ? `${min} Min.` : `${Math.floor(min / 60)} Std. ${min % 60} Min.`;
+}
+
+function render(data) {
+  const targets = data.targets || [];
+  const down = targets.filter(t => t.status === 'down');
+  const overall = document.getElementById('overall');
+  overall.className = 'overall ' + (down.length ? 'down' : 'up');
+  overall.textContent = down.length ? `Störung: ${down.map(t => t.name).join(', ')}` : 'Alle Dienste erreichbar';
+
+  const box = document.getElementById('targets'); box.replaceChildren();
+  const incidents = [];
+  for (const t of targets) {
+    const card = el('div', 'card');
+    const row = el('div', 'row');
+    row.append(el('span', 'name', t.name));
+    const state = el('span', 'state ' + t.status);
+    state.append(el('span', 'dot'), t.status === 'up' ? 'Erreichbar' : 'Nicht erreichbar');
+    row.append(state);
+
+    const bars = el('div', 'bars');
+    let ok = 0, checks = 0;
+    for (let i = DAYS - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+      const day = (t.days || {})[d];
+      const b = el('span');
+      if (day) {
+        ok += day.ok; checks += day.checks;
+        const p = pct(day.ok, day.checks);
+        b.className = p >= 99.9 ? 'g' : p >= 98 ? 'y' : 'r';
+        b.title = `${fmtDay.format(new Date(d))}: ${pctText(p)} erreichbar`;
+      } else {
+        b.title = `${fmtDay.format(new Date(d))}: keine Daten`;
+      }
+      bars.append(b);
+    }
+    const meta = el('div', 'meta');
+    meta.append(el('span', null, 'vor 90 Tagen'), el('span', null, `${pctText(pct(ok, checks))} erreichbar`), el('span', null, 'heute'));
+    card.append(row, bars, meta);
+    box.append(card);
+    for (const i of t.incidents || []) incidents.push({ ...i, name: t.name });
+  }
+
+  const list = document.getElementById('incidents'); list.replaceChildren();
+  incidents.sort((a, b) => b.start.localeCompare(a.start));
+  if (!incidents.length) list.append(el('li', 'muted', 'Keine Störungen in den letzten 90 Tagen.'));
+  for (const i of incidents.slice(0, 15)) {
+    const li = el('li');
+    li.append(el('strong', null, i.name), document.createTextNode(` · ${fmt.format(new Date(i.start))} · `),
+      el('span', 'muted', i.end ? `Dauer ${duration(i.start, i.end)}` : `andauernd seit ${duration(i.start)}`));
+    list.append(li);
+  }
+  document.getElementById('updated').textContent = data.updated ? `Letzte Prüfung: ${fmt.format(new Date(data.updated))}` : '';
+}
+
+async function load() {
+  try {
+    const r = await fetch(DATA + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  } catch (e) {
+    const o = document.getElementById('overall');
+    o.className = 'overall'; o.textContent = 'Statusdaten derzeit nicht abrufbar.';
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

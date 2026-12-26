@@ -1,0 +1,81 @@
+{
+ "updated": "2026-12-26T13:41:45Z",
+ "targets": [
+  {
+   "id": "app",
+   "name": "Tourenpilot (Web-App und Fahrer-App)",
+   "url": "https://tourenpilot.com/up",
+   "status": "up",
+   "since": "2026-12-21T20:43:46Z",
+   "lastCheck": "2026-12-26T13:41:45Z",
+   "lastMs": 818,
+   "detail": "HTTP 200",
+   "issue": null,
+   "days": {
+    "2026-12-21": {
+     "checks": 1,
+     "ok": 1
+    },
+    "2026-12-22": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-23": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-24": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-25": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-26": {
+     "checks": 3,
+     "ok": 3
+    }
+   },
+   "incidents": []
+  },
+  {
+   "id": "login",
+   "name": "Anmeldeseite (Mandant demo)",
+   "url": "https://demo.tourenpilot.com/login",
+   "status": "up",
+   "since": "2026-12-21T20:43:46Z",
+   "lastCheck": "2026-12-26T13:41:45Z",
+   "lastMs": 884,
+   "detail": "HTTP 200",
+   "issue": null,
+   "days": {
+    "2026-12-21": {
+     "checks": 1,
+     "ok": 1
+    },
+    "2026-12-22": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-23": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-24": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-25": {
+     "checks": 4,
+     "ok": 4
+    },
+    "2026-12-26": {
+     "checks": 3,
+     "ok": 3
+    }
+   },
+   "incidents": []
+  }
+ ]
+}
